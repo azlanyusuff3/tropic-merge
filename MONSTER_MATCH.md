@@ -122,3 +122,16 @@ Android PWA testing is still recommended.
 
 ## Visual-only attack FX (v18.7.1)
 Floating elemental titles and evolution/ability name callouts are no longer rendered during gameplay. The existing visual-only particles, glows, beams, power highlights and long animation timings remain unchanged. Score popups, chain multipliers and generic instructions remain to support play. The How to Play reference still names the abilities. Existing save keys and all gameplay logic remain unchanged.
+
+## Adventure v20 — island obstacles, Guardian attacks, mixed goals
+
+Obstacles sit on board squares (engine untouched) and are drawn on `.cover-layer`:
+ice (1 hit, on/next to), thick ice (2 hits), mud (clear ON it; spreads each move it is ignored),
+cages (clear ON it to rescue a baby), fog (hides monsters; on/next to). Ice, thick ice, mud and
+cages lock the monster under them. If no unlocked move exists, a "sunbeam" frees one obstacle.
+
+Each island introduces a new obstacle (tip shown on its first level). Goals rotate between
+collect, clear obstacles, rescue babies and score targets. Guardians (levels 10, 20 … 100) strike
+every 3 moves (every 2 when below half HP) with their island's obstacle; breaking obstacles also
+damages them. Saves from older versions restart the level (`cv` = `COVER_VERSION`).
+Logic: `match/adventure.mjs`; tests: `tests/match-adventure.mjs`.

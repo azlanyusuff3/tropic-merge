@@ -1,5 +1,5 @@
-import { getLevel, ISLANDS, BASE_MONSTERS, LEVELS, readProgress, beginLevel, applyLevelMove, isLevelWon, starsFor, recordVictory, totalStars } from './adventure.mjs';
-import { SIZE, shuffleBoard, EVOLUTIONS, createBoard, isValidBoard, restoreIds, cloneBoard, adjacent, makeMove, findHint, previewPower, ABILITY_NAMES } from './engine.mjs';
+import { getLevel, ISLANDS, BASE_MONSTERS, LEVELS, readProgress, beginLevel, applyLevelMove, isLevelWon, starsFor, recordVictory, totalStars, afterMove, objectiveStatus, lockedKeys, COVER_INFO, bossAttackIn, COVER_VERSION } from './adventure.mjs';
+import { SIZE, findRuns, shuffleBoard, EVOLUTIONS, createBoard, isValidBoard, restoreIds, cloneBoard, adjacent, makeMove, findHint, previewPower, ABILITY_NAMES } from './engine.mjs';
 import { castElementalMatches, clearElementalCharge } from './effects.mjs';
 import * as life from './life.mjs';
 import * as faces from './faces.mjs';
@@ -257,8 +257,63 @@ function showEvolution(created) {
     tone(item.rank === 3 ? 1000 : item.rank === 2 ? 870 : 720, .18);
   }
 }
+// ---- v20 obstacles: drawn on their own layer above the monsters (squares, not tiles) ----
+const coverLayer = document.createElement('div'); coverLayer.className = 'cover-layer'; coverLayer.setAttribute('aria-hidden', 'true');
+boardEl.append(coverLayer);
+const coverNodes = new Map();
+function renderCovers(cover = {}, { fresh = [] } = {}) {
+  const freshSet = new Set(fresh.map(String));
+  for (const [k, node] of coverNodes) if (!cover[k]) {
+    coverNodes.delete(k); node.classList.add('cover-break');
+    setTimeout(() => node.remove(), 420);
+  }
+  for (const [k, v] of Object.entries(cover)) {
+    let node = coverNodes.get(k);
+    if (!node) {
+      node = document.createElement('span'); node.style.setProperty('--r', Math.floor(k / SIZE)); node.style.setProperty('--c', k % SIZE);
+      if (freshSet.has(k)) node.classList.add('cover-new');
+      coverLayer.append(node); coverNodes.set(k, node);
+    }
+    node.className = `cover cover-${v.t}${v.t === 'thick' && v.hp < 2 ? ' cracked' : ''}${node.classList.contains('cover-new') ? ' cover-new' : ''}`;
+  }
+}
+function clearCovers() { for (const node of coverNodes.values()) node.remove(); coverNodes.clear(); }
+// A swap is allowed only when neither square is locked, and the board must always keep one.
+function freeHint(board, locked) {
+  const tryPair = (a, b) => {
+    if (locked.has(a[0] * SIZE + a[1]) || locked.has(b[0] * SIZE + b[1])) return false;
+    const x = board[a[0]][a[1]], y = board[b[0]][b[1]];
+    if (x?.special || y?.special) return true;
+    const t = cloneBoard(board); t[a[0]][a[1]] = y; t[b[0]][b[1]] = x; return findRuns(t).length > 0;
+  };
+  for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) for (const [dr, dc] of [[0, 1], [1, 0]]) {
+    const nr = r + dr, nc = c + dc; if (nr < SIZE && nc < SIZE && tryPair([r, c], [nr, nc])) return [[r, c], [nr, nc]];
+  }
+  return null;
+}
+function ensureFreeMove() {
+  if (mode !== 'adventure' || !run) return;
+  let guard = 0;
+  while (!freeHint(game.board, lockedKeys(run)) && guard++ < 64) {
+    const locks = [...lockedKeys(run)]; if (!locks.length) break;
+    const k = String(locks[Math.floor(Math.random() * locks.length)]);
+    const cover = { ...run.cover }; if (cover[k].t === 'cage') run = { ...run, rescued: (run.rescued || 0) + 1 };
+    delete cover[k]; run = { ...run, cover };
+    showMessage('☀️ A sunbeam freed a stuck monster!', 2200);
+  }
+  adventure.active = run; renderCovers(run.cover);
+}
 async function playMove(from, to) {
   if (busy || document.querySelector('.game-shell').classList.contains('menu-open') || !adjacent(from, to)) return;
+  if (mode === 'adventure' && run) {
+    const locked = lockedKeys(run), lk = locked.has(from[0] * SIZE + from[1]) ? from : locked.has(to[0] * SIZE + to[1]) ? to : null;
+    if (lk) {
+      const t = run.cover[lk[0] * SIZE + lk[1]]?.t, node = coverNodes.get(String(lk[0] * SIZE + lk[1]));
+      node?.classList.remove('cover-nope'); void node?.offsetWidth; node?.classList.add('cover-nope'); tone(170, .09);
+      showMessage(t === 'cage' ? 'Caged! Match right ON the cage to free the baby.' : t === 'mud' ? 'Stuck in mud! Match right ON it to clean it.' : 'Frozen! Match on or next to the ice to melt it.', 2200);
+      return;
+    }
+  }
   setBusy(true); clearHints(); clearSelection(); clearPowerPreview(); faces.clearSelectReact(boardEl);
   const result = makeMove(game.board, from, to);
   if (!result.valid) {
@@ -269,13 +324,20 @@ async function playMove(from, to) {
   // Save the complete move immediately: leaving during an animation never loses progress.
   const beforeRun = run;
   game.board = result.board; game.moves++;
-  if (mode === 'adventure' && beforeRun) run = applyLevelMove(getLevel(beforeRun.level), beforeRun, result);
+  let coverSteps = [], coverEvents = [];
+  if (mode === 'adventure' && beforeRun) {
+    const lvl = getLevel(beforeRun.level), moved = applyLevelMove(lvl, beforeRun, result);
+    coverSteps = moved.coverSteps;
+    const after = isLevelWon(lvl, moved, game.score + result.score) || game.moves >= lvl.moves ? { run: moved, events: [] } : afterMove(lvl, moved, game.moves);
+    const { coverSteps: _s, mudCleared: _m, broken: _b, ...clean } = after.run;
+    run = clean; coverEvents = after.events; adventure.active = run;
+  }
   game.matches += result.stages.reduce((count, step) => count + step.removed, 0);
   game.score += result.score; game.best = Math.max(game.best, game.score);
   store(); updateHud();
   render(result.swapped); life.swapHop(boardEl, to, from, true); tone(330, .07);
   await delay(200);
-  for (const stage of result.stages) {
+  for (const [stageIndex, stage] of result.stages.entries()) {
     // Monsters visibly cast their own element BEFORE disappearing. Cascades
     // cast as well; special blasts keep their existing distinct effects.
     const cast = castElementalMatches(boardEl, stage.matches, stage.chain);
@@ -323,6 +385,7 @@ async function playMove(from, to) {
     await delay(boardEl.querySelector('.blast-fx') ? (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 165 : mega ? 1200 : 1070) : cast ? 165 : 230);
     life.poof(boardEl, stage.clear);
     render(stage.afterClear);
+    if (coverSteps[stageIndex]) renderCovers(coverSteps[stageIndex]);
     if (blast || mega) { life.shock(boardEl, stage.clear); faces.react(boardEl, neighbours(stage.clear), 'face-wow', 700); }
     showEvolution(stage.created);
     await delay(evolution ? (stage.created.some(t => t.rank === 3) ? 620 : stage.created.some(t => t.rank === 2) ? 500 : 390) : 85);
@@ -339,11 +402,19 @@ async function playMove(from, to) {
   else if (result.chains > 1) showMessage(`CHAIN x${result.chains}! Extra monsters matched automatically.`);
   else showMessage('Nice match! Keep going.');
   el('chain-badge').classList.remove('combo-live');
+  if (mode === 'adventure' && run) {
+    const fresh = coverEvents.flatMap(e => e.keys);
+    renderCovers(run.cover, { fresh });
+    const attack = coverEvents.find(e => e.type === 'attack'), spread = coverEvents.find(e => e.type === 'spread');
+    if (attack) { el('boss-card')?.classList.add('boss-strike'); setTimeout(() => el('boss-card')?.classList.remove('boss-strike'), 700); life.shake(frameEl, 2); tone(120, .2); showMessage('👑 ' + attack.text, 2400); await delay(450); }
+    else if (spread) showMessage('🟤 The mud is spreading! Clean it fast.', 2000);
+    ensureFreeMove(); store();
+  }
   el('chain-badge').textContent = 'NO MOVE LIMIT';
   el('adventure-star-track').hidden = true;
   if (mode === 'adventure' && run) {
     const level = getLevel(run.level);
-    if (isLevelWon(level, run)) {
+    if (isLevelWon(level, run, game.score)) {
       adventure = recordVictory(adventure, level, game.score, game.moves);
       const earned = starsFor(level, game.moves);
       adventure.active = null; run = null; saveAdventure();
@@ -437,7 +508,7 @@ boardEl.addEventListener('keydown', event => {
 el('hint-btn').addEventListener('click', () => {
   if (busy) return;
   clearHints(); clearSelection(); clearPowerPreview();
-  const pair = findHint(game.board);
+  const pair = mode === 'adventure' && run ? freeHint(game.board, lockedKeys(run)) : findHint(game.board);
   if (pair) { highlight(pair, 'hinted'); hintTimeout = setTimeout(clearHints, 2300); showMessage('Try swapping these glowing monsters!', 2300); }
 });
 el('shuffle-btn').addEventListener('click', () => {
@@ -479,7 +550,7 @@ function enterClassic() {
   el('mode-classic').classList.add('active'); el('mode-adventure').classList.remove('active');
   document.querySelector('.mode-pill').textContent = '∞ CLASSIC ENDLESS';
   el('chain-badge').textContent = 'NO MOVE LIMIT';
-  resetTiles(); introDrop(); updateHud();
+  resetTiles(); clearCovers(); introDrop(); updateHud();
 }
 function openAdventureMap() {
   if (busy) return;
@@ -521,7 +592,7 @@ function startAdventureLevel(id) {
   if (id > adventure.unlocked || busy) return;
   const active = adventure.active;
   const valid = active?.level === id && isValidBoard(active.game?.board) && Number.isInteger(active.game?.moves) &&
-    active.game.moves >= 0 && active.game.moves < getLevel(id).moves && Array.isArray(active.counts) && active.counts.length === 6 && Array.isArray(active.frozen);
+    active.game.moves >= 0 && active.game.moves < getLevel(id).moves && Array.isArray(active.counts) && active.counts.length === 6 && active.cv === COVER_VERSION && active.cover && typeof active.cover === 'object';
   run = valid ? active : beginLevel(id, createBoard());
   game = { ...run.game, board: cloneBoard(run.game.board) };
   mode = 'adventure'; adventure.active = run;
@@ -530,16 +601,28 @@ function startAdventureLevel(id) {
   el('adventure-map').hidden = true; el('adventure-objectives').hidden = false;
   document.querySelector('.mode-pill').textContent = getLevel(id).boss ? '👑 BOSS · LEVEL ' + id : '🏝 LEVEL ' + id;
   el('chain-badge').textContent = 'MOVES LIMITED';
-  resetTiles(); store(); updateAdventureObjectives(); introDrop(); updateHud();
+  resetTiles(); clearCovers(); renderCovers(run.cover, { fresh: Object.keys(run.cover) }); ensureFreeMove(); store(); updateAdventureObjectives(); introDrop(); updateHud();
+  const lvl = getLevel(id);
+  if (!game.moves) showMessage(lvl.tip || (lvl.boss ? '👑 ' + ISLANDS[lvl.island].guardian + ' Guardian attacks every few moves. Hit hard!' : 'Complete the goals before you run out of moves!'), lvl.tip ? 4200 : 2600);
 }
 function updateAdventureObjectives() {
   if (!run) return;
   const level = getLevel(run.level), area = el('adventure-objectives'); area.replaceChildren();
-  const title = document.createElement('strong'); title.textContent = 'Level ' + level.id + ' · ' + (level.boss ? 'Guardian Battle' : 'Goals');
-  area.append(title);
-  const goals = level.boss ? [{ text: '👑 HP ' + Math.max(0,level.bossHp-run.bossDamage) + '/' + level.bossHp, done: run.bossDamage >= level.bossHp }] :
-    level.goals.map(goal => ({ text: BASE_MONSTERS[goal.kind][0] + ' ' + Math.min(goal.count,run.counts[goal.kind]) + '/' + goal.count, sprite: BASE_MONSTERS[goal.kind][1], done: run.counts[goal.kind] >= goal.count }));
-  if (level.seals) goals.push({ text: '❄ Wards ' + run.frozen.length + '/' + level.seals, done: !run.frozen.length });
+  if (level.boss) {
+    const island = ISLANDS[level.island], hp = Math.max(0, level.bossHp - (run.bossDamage || 0)), next = bossAttackIn(level, run, game.moves);
+    const card = document.createElement('div'); card.className = 'boss-card'; card.id = 'boss-card';
+    card.innerHTML = `<img src="./assets/monsters/${island.image}" alt=""><div class="boss-info"><strong>👑 ${island.guardian} Guardian</strong><span class="boss-hp"><i style="width:${(hp / level.bossHp * 100).toFixed(1)}%"></i></span><small>HP ${hp}/${level.bossHp} · ⚔️ attacks in ${next} move${next === 1 ? '' : 's'}${hp * 2 <= level.bossHp ? ' · 😡 ANGRY!' : ''}</small></div>`;
+    area.append(card);
+  } else {
+    const title = document.createElement('strong'); title.textContent = 'Level ' + level.id + ' · Goals'; area.append(title);
+  }
+  const goals = objectiveStatus(level, run, game.score).filter(o => o.type !== 'boss').map(o => {
+    if (o.type === 'collect') return { text: BASE_MONSTERS[o.kind][0] + ' ' + o.have + '/' + o.count, sprite: BASE_MONSTERS[o.kind][1], done: o.done };
+    if (o.type === 'rescue') return { text: '🐣 Babies ' + o.have + '/' + o.count, done: o.done };
+    if (o.type === 'clear') return { text: COVER_INFO[o.cover].icon + ' ' + COVER_INFO[o.cover].name + ' left ' + o.left, done: o.done };
+    if (o.type === 'score') return { text: '⭐ ' + o.have.toLocaleString() + '/' + o.count.toLocaleString(), done: o.done };
+    return { text: '', done: true };
+  });
   goals.push({ text: 'Moves ' + Math.max(0,level.moves-game.moves), done: false });
   for (const goal of goals) {
     const item = document.createElement('span'); item.className = 'goal' + (goal.done ? ' done' : '');
