@@ -1,4 +1,4 @@
-const CACHE='monster-island-v19-4-merge-squish-20261128';
+const CACHE='monster-island-v19-5-merge-clay-20261129';
 const CORE=[
  './','./index.html','./merge.html','./match.html','./manifest.webmanifest',
  './match/style.css','./match/adventure.mjs','./match/effects.css','./match/app.js','./match/engine.mjs','./match/effects.mjs','./match/life.mjs','./match/life.css','./match/faces.mjs','./match/face-rig.mjs','./match/assets/tidalon-match.webp','./match/assets/frostbop-match.webp',
@@ -6,6 +6,8 @@ const CORE=[
  './sling/menu.css','./sling/pwa.js',
  './assets/tropical.webp','./icons/apple-touch-icon.png','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png',
  ...['slimelet','bubblo','puffling','sproutiball','rockro','frostbop','shadebub','groveling','tidalon','lumiorb','infernodon'].map((n,i)=>`./assets/monsters/${String(i+1).padStart(2,'0')}-${n}.webp`),
+ // Monster Merge clay art (v16).
+ ...['slimelet','bubblo','puffling','sproutiball','rockro','frostbop','shadebub','groveling','tidalon','lumiorb','infernodon'].map((n,i)=>`./assets/clay/${String(i+1).padStart(2,'0')}-${n}.webp`),
  // Monster Match living faces: bare sprite + eye/mouth patches per monster.
  ...['slimelet','tidalon','puffling','sproutiball','rockro','frostbop','bubblo','shadebub','groveling','lumiorb','infernodon'].flatMap(n=>['','-e0','-e1','-m'].map(s=>`./match/faces/${n}${s}.webp`))
 ];

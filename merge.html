@@ -69,7 +69,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:ui-rounded
 <button class="tool" id="new" data-label="RESTART" aria-label="Restart game"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M30 12a13 13 0 1 0 2 16" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M32 3v14H18Z" fill="currentColor"/></svg></button>
 <button class="tool" id="sound" data-label="SOUND" aria-label="Mute sound" aria-pressed="true"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 15h7l11-9v28l-11-9H4Z" fill="currentColor"/><path id="soundWaves" d="M27 13q7 7 0 14m5-19q12 12 0 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
 </div></div>
-<div id="start"><div class="panel"><img class="welcome-monster" src="./assets/monsters/01-slimelet.webp" alt="Slimelet"><div class="tag">A LITTLE DROP. A BIG ADVENTURE.</div><h1>Monster Merge</h1><p>Drag to aim. Release to drop.<br>Match two monsters to discover the next!</p><p><b>Bomb</b> removes one monster.<br><b>Shake</b> gives the pile a gentle nudge.<br>Keep your monsters below the red line.</p><button class="primary" id="play" disabled>LOADING…</button><button class="secondary" id="startNew" hidden>START NEW GAME</button><p id="loadStatus" role="status">Preparing your island…</p><div class="startLinks"><button class="start-link" id="startCollection">📚 COLLECTION</button><button class="start-link" id="startAchievements">🏆 ACHIEVEMENTS</button></div><p id="ver">v15.0.0 · build 20261128-squish</p></div></div>
+<div id="start"><div class="panel"><img class="welcome-monster" src="./assets/clay/01-slimelet.webp" alt="Slimelet"><div class="tag">A LITTLE DROP. A BIG ADVENTURE.</div><h1>Monster Merge</h1><p>Drag to aim. Release to drop.<br>Match two monsters to discover the next!</p><p><b>Bomb</b> removes one monster.<br><b>Shake</b> gives the pile a gentle nudge.<br>Keep your monsters below the red line.</p><button class="primary" id="play" disabled>LOADING…</button><button class="secondary" id="startNew" hidden>START NEW GAME</button><p id="loadStatus" role="status">Preparing your island…</p><div class="startLinks"><button class="start-link" id="startCollection">📚 COLLECTION</button><button class="start-link" id="startAchievements">🏆 ACHIEVEMENTS</button></div><p id="ver">v16.0.0 · build 20261129-clay</p></div></div>
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="overTitle"><div class="panel"><div class="tag">GAME OVER</div><h1 id="overTitle">An island full of friends!</h1><div class="bigscore" id="finalScore">0</div><p id="finalBest"></p><button class="primary" id="again">PLAY AGAIN</button><br><button class="secondary" id="closeModal">VIEW BOARD</button></div></div>
 <div id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoTitle"><div class="panel"><h1 id="infoTitle">Monster Collection</h1><p id="infoSubtitle"></p><div id="infoGrid"></div><button class="primary info-close" id="closeInfo">BACK TO GAME</button></div></div>
 </div></div>
@@ -106,18 +106,21 @@ document.getElementById('closeInfo').onclick=()=>{document.getElementById('infoM
 
 bestEl.textContent=best;bestEl.classList.toggle('compact',best>=100000);
 const ballKinds=[
-{name:'Slimelet',r:15,artScale:2.3957,c1:'#83ed3a',value:2,asset:'./assets/monsters/01-slimelet.webp'},
-{name:'Bubblo',r:20,artScale:2.34604,c1:'#50d5ff',value:4,asset:'./assets/monsters/02-bubblo.webp'},
-{name:'Puffling',r:26,artScale:2.50111,c1:'#ff86c9',value:8,asset:'./assets/monsters/03-puffling.webp'},
-{name:'Sproutiball',r:33,artScale:3.28399,c1:'#ffe75d',value:16,asset:'./assets/monsters/04-sproutiball.webp'},
-{name:'Rockro',r:41,artScale:2.64509,c1:'#ff6945',value:32,asset:'./assets/monsters/05-rockro.webp'},
-{name:'Frostbop',r:50,artScale:3.26568,c1:'#b7f1ff',value:64,asset:'./assets/monsters/06-frostbop.webp'},
-{name:'Shadebub',r:60,artScale:3.20121,c1:'#be73f9',value:128,asset:'./assets/monsters/07-shadebub.webp'},
-{name:'Groveling',r:70,artScale:2.95471,c1:'#b7de5e',value:256,asset:'./assets/monsters/08-groveling.webp'},
-{name:'Tidalon',r:82,artScale:2.97948,c1:'#51c9f9',value:512,asset:'./assets/monsters/09-tidalon.webp'},
-{name:'Lumiorb',r:95,artScale:2.88566,c1:'#ffdf7c',value:1024,asset:'./assets/monsters/10-lumiorb.webp'},
-{name:'Infernodon',r:106,artScale:2.78328,c1:'#ff8b35',value:2048,asset:'./assets/monsters/11-infernodon.webp'}
+{name:'Slimelet',r:15,artScale:2.3957,c1:'#83ed3a',value:2,asset:'./assets/monsters/01-slimelet.webp',clayArt:2.9384,clayAsset:'./assets/clay/01-slimelet.webp'},
+{name:'Bubblo',r:20,artScale:2.34604,c1:'#50d5ff',value:4,asset:'./assets/monsters/02-bubblo.webp',clayArt:2.6782,clayAsset:'./assets/clay/02-bubblo.webp'},
+{name:'Puffling',r:26,artScale:2.50111,c1:'#ff86c9',value:8,asset:'./assets/monsters/03-puffling.webp',clayArt:2.762,clayAsset:'./assets/clay/03-puffling.webp'},
+{name:'Sproutiball',r:33,artScale:3.28399,c1:'#ffe75d',value:16,asset:'./assets/monsters/04-sproutiball.webp',clayArt:3.2624,clayAsset:'./assets/clay/04-sproutiball.webp'},
+{name:'Rockro',r:41,artScale:2.64509,c1:'#ff6945',value:32,asset:'./assets/monsters/05-rockro.webp',clayArt:2.73,clayAsset:'./assets/clay/05-rockro.webp'},
+{name:'Frostbop',r:50,artScale:3.26568,c1:'#b7f1ff',value:64,asset:'./assets/monsters/06-frostbop.webp',clayArt:2.9848,clayAsset:'./assets/clay/06-frostbop.webp'},
+{name:'Shadebub',r:60,artScale:3.20121,c1:'#be73f9',value:128,asset:'./assets/monsters/07-shadebub.webp',clayArt:3.5604,clayAsset:'./assets/clay/07-shadebub.webp'},
+{name:'Groveling',r:70,artScale:2.95471,c1:'#b7de5e',value:256,asset:'./assets/monsters/08-groveling.webp',clayArt:2.9936,clayAsset:'./assets/clay/08-groveling.webp'},
+{name:'Tidalon',r:82,artScale:2.97948,c1:'#51c9f9',value:512,asset:'./assets/monsters/09-tidalon.webp',clayArt:3.2698,clayAsset:'./assets/clay/09-tidalon.webp'},
+{name:'Lumiorb',r:95,artScale:2.88566,c1:'#ffdf7c',value:1024,asset:'./assets/monsters/10-lumiorb.webp',clayArt:3.3656,clayAsset:'./assets/clay/10-lumiorb.webp'},
+{name:'Infernodon',r:106,artScale:2.78328,c1:'#ff8b35',value:2048,asset:'./assets/monsters/11-infernodon.webp',clayArt:3.032,clayAsset:'./assets/clay/11-infernodon.webp'}
 ];
+// CLAY ART (v16): set CLAY=false to bring back the original painted sprites (still in assets/monsters/).
+const CLAY=true;
+if(CLAY)for(const k of ballKinds){k.artScale=k.clayArt;k.asset=k.clayAsset}
 // Preserve original circular contact radii; decorative sprite details never enter the solver.
 function pr(b){return b.r*.985}
 const balls=[],particles=[],floaters=[],effects=[];
@@ -283,7 +286,7 @@ function monsterPose(b,now){
 // on top so they can blink, look around, widen, squint and react. Visual only.
 // Rig coordinates are in the 512x512 source sprite: [centerX, centerY, radiusX, radiusY].
 // t:'open' = painted open eyes; t:'closed' = painted happy crescents (they "peek" open).
-const faceRig=[
+const faceRigPainted=[
  {t:'open',  e:[[194.5,236,34,38],[347.5,236.5,32,38]], m:[271.5,277,40,37]}, // Slimelet
  {t:'open',  e:[[181.5,209,35,41],[344,228,35,42]],     m:[257.5,249,39,34]}, // Bubblo
  {t:'closed',e:[[191,234,42,25],[353.5,220,42,24]],     m:[273,272.5,36,36]}, // Puffling
@@ -296,6 +299,21 @@ const faceRig=[
  {t:'closed',e:[[223,174,31,17],[346.5,168.5,26,15]],   m:[289,199.5,26,25]},   // Lumiorb
  {t:'open',  e:[[236,170,26,20],[354,170,22,19]],       m:[295,207,60,18], ink:'#ffc24a'}  // Infernodon (glowing lines on dark rock)
 ];
+// Clay sprites (assets/clay/, 512 px): eyes and mouth placed by overlay check.
+const faceRigClay=[
+ {t:'open',e:[[183, 261, 29, 29], [332, 262, 29, 29]],m:[255, 303, 38, 28]},
+ {t:'open',e:[[179, 237, 31, 30], [337, 237, 31, 30]],m:[256, 274, 44, 30]},
+ {t:'closed',e:[[187, 222, 40, 18], [342, 222, 40, 18]],m:[261, 262, 36, 32]},
+ {t:'open',e:[[195, 233, 27, 24], [328, 231, 28, 25]],m:[258, 258, 36, 28]},
+ {t:'open',e:[[184, 245, 30, 26], [329, 246, 30, 26]],m:[254, 265, 52, 20]},
+ {t:'closed',e:[[192, 204, 37, 14], [325, 204, 37, 14]],m:[258, 246, 32, 30]},
+ {t:'open',e:[[199, 232, 23, 19], [316, 232, 23, 19]],m:[254, 256, 30, 22], ink:'#f6cdff'},
+ {t:'closed',e:[[192, 204, 36, 14], [321, 205, 35, 14]],m:[256, 242, 52, 16]},
+ {t:'open',e:[[191, 204, 25, 24], [327, 203, 25, 23]],m:[258, 236, 40, 32]},
+ {t:'closed',e:[[198, 170, 34, 14], [322, 170, 34, 14]],m:[259, 203, 26, 22]},
+ {t:'open',e:[[205, 215, 30, 24], [315, 215, 30, 24]],m:[258, 264, 62, 30], ink:'#ffc24a'}
+];
+const faceRig=CLAY?faceRigClay:faceRigPainted;
 // Slime / liquid bodies: jelly ripple (A), top sway (C), oozing feet (B), drips, shine, inner bubbles.
 const slimeKinds={
  0:{A:.040,C:.040,B:.055,w:3.0,shine:.55,drip:.45,bub:0,col:'#83ed3a',ink:'#2f7d12'},
