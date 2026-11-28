@@ -1,7 +1,7 @@
 // Monster Sling browser tests: real pages, real touch input (CDP), real service worker.
 // Run: CHROMIUM_PATH=/path/to/chrome node tests/sling.cjs   (screenshots go to test-output/)
 const{chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),http=require('node:http'),crypto=require('node:crypto'),{execSync}=require('node:child_process');
-const ROOT=path.resolve(__dirname,'..'),OUT=path.join(ROOT,'test-output'),MERGE_SHA='4a7dd28b2258f82222bff3a5d37319cebd9b81d7fe1fee411aedd121cfbe9441';
+const ROOT=path.resolve(__dirname,'..'),OUT=path.join(ROOT,'test-output'),MERGE_SHA='8fe95bb0f9a83c0518733ec78a716d60e9b24f4f10265e5436688d37339cc9e3';
 const SIZES=[[320,568],[390,844],[430,932],[768,1024],[844,390]];
 fs.mkdirSync(OUT,{recursive:true});
 const results=[],errors=[],failed=[],perf={};

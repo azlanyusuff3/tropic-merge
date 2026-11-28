@@ -6,7 +6,7 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');let base=process.env.TEST_URL;
 // Engine pinned (2026-10-31: battery fix — render/save throttling only) and visual stylesheet; the only Merge addition is navigation.
 const crypto=require('node:crypto'),original=fs.readFileSync(path.join(root,'merge.html'),'utf8');
-assert.equal(crypto.createHash('sha256').update(original.match(/<script>([\s\S]*?)<\/script>/)[1]).digest('hex'),'ff94f9ec4b6496183780b2be8a68223eba6fc988dc6b217a6ad23630417d098c');
+assert.equal(crypto.createHash('sha256').update(original.match(/<script>([\s\S]*?)<\/script>/)[1]).digest('hex'),'a82782f4d1ca33949de4b72341c43a949ed56d5571fc28cea93105fe03a418da');
 assert.equal(crypto.createHash('sha256').update(original.match(/<style>([\s\S]*?)<\/style>/)[1]).digest('hex'),'8d0c6c588b479b65a04024484bcf13f1a89c753b16d0e0237b66002faf81aa5f');
 
 const hook=`
