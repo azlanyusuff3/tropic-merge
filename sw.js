@@ -1,4 +1,4 @@
-const CACHE='monster-island-v19-5-merge-clay-20261129';
+const CACHE='monster-island-v19-6-persist-20261129';
 const CORE=[
  './','./index.html','./merge.html','./match.html','./manifest.webmanifest',
  './match/style.css','./match/adventure.mjs','./match/effects.css','./match/app.js','./match/engine.mjs','./match/effects.mjs','./match/life.mjs','./match/life.css','./match/faces.mjs','./match/face-rig.mjs','./match/assets/tidalon-match.webp','./match/assets/frostbop-match.webp',
